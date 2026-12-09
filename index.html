@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090b13">
+<title>ALFANSTORE — Top Up Game</title>
+<style>
+:root{color-scheme:dark;--bg:#090b13;--panel:#121827;--line:#263149;--muted:#9aa6bd;--accent:#8b5cf6;--green:#22c55e}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#202044 0,#090b13 48%);color:#f7f7fb;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:24px 18px 18px;max-width:960px;margin:auto}.brand{font-size:25px;font-weight:900;letter-spacing:1px}.brand span{color:#a78bfa}.tag{color:var(--muted);font-size:12px;letter-spacing:2px;margin-top:4px}
+.hero{max-width:960px;margin:4px auto 22px;padding:24px 18px}.heroBox{padding:25px;border:1px solid #37305e;border-radius:22px;background:linear-gradient(135deg,#211a42,#111827 70%)}h1{font-size:29px;line-height:1.12;margin:0 0 10px}.hero p{color:#c1c7d5;margin:0;line-height:1.5}
+main{max-width:960px;margin:auto;padding:0 18px 50px}.sectionTitle{font-size:18px;font-weight:800;margin:20px 0 13px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.product{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:15px;min-width:0}.gameIcon{height:42px;width:42px;border-radius:13px;display:grid;place-items:center;background:#29234b;font-size:22px}.product h3{font-size:15px;margin:11px 0 4px}.product p{font-size:12px;color:var(--muted);min-height:30px;margin:0 0 12px}.price{font-weight:800;color:#c4b5fd;margin-bottom:12px}.buy{border:0;border-radius:11px;background:var(--accent);color:white;font-weight:800;padding:11px;width:100%;font-size:14px}
+.panel{margin-top:18px;background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:16px}.field{display:block;margin:12px 0}.field span{display:block;font-size:13px;color:#cbd5e1;margin-bottom:7px}.field input{width:100%;border:1px solid var(--line);border-radius:11px;background:#090f1c;color:white;padding:13px;font-size:16px}.primary{background:var(--green);color:#04110a;border:0;border-radius:12px;padding:14px;font-size:15px;font-weight:900;width:100%;margin-top:8px}.muted{color:var(--muted);font-size:12px;line-height:1.5}.notice{margin-top:14px;padding:12px;border-radius:11px;background:#201b35;color:#d8ccff;font-size:12px;line-height:1.5}
+#status{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;color:#d1d5db;margin-top:12px}
+footer{text-align:center;color:#73809a;font-size:12px;padding:20px}
+@media(min-width:650px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.hero{padding-top:18px}h1{font-size:38px}}
+</style>
+</head>
+<body>
+<header><div class="brand">ALFAN<span>STORE</span></div><div class="tag">GAME TOP UP STORE</div></header>
+<section class="hero"><div class="heroBox"><h1>Top Up Game<br>Praktis & Aman.</h1><p>Pilih produk, masukkan User ID, lalu lanjutkan pembayaran. Status pesanan dapat diperiksa secara online.</p></div></section>
+<main>
+  <div class="sectionTitle">Pilih Nominal Top Up</div>
+  <div id="products" class="grid"><div class="muted">Memuat produk...</div></div>
+  <section class="panel" id="checkout" hidden>
+    <div class="sectionTitle" style="margin-top:0">Detail Pesanan</div>
+    <div id="selectedProduct" class="muted"></div>
+    <label class="field"><span>User ID / Nomor Tujuan</span><input id="customerId" maxlength="80" placeholder="Masukkan ID pemain"></label>
+    <label class="field"><span>Nama (opsional)</span><input id="customerName" maxlength="50" placeholder="Nama kamu"></label>
+    <button class="primary" id="payBtn">Lanjut ke Pembayaran</button>
+    <div class="muted" style="margin-top:10px">Pastikan User ID benar sebelum membayar.</div>
+  </section>
+  <section class="panel">
+    <div class="sectionTitle" style="margin-top:0">Cek Status Pesanan</div>
+    <label class="field"><span>Nomor pesanan</span><input id="checkId" placeholder="Contoh: ALF..."></label>
+    <button class="buy" id="checkBtn">Periksa Status</button>
+    <div id="status"></div>
+  </section>
+  <div class="notice">Catatan: toko ini sedang tahap konfigurasi. Produk hanya bisa dibeli setelah backend, Midtrans, dan supplier benar-benar diaktifkan oleh pemilik toko.</div>
+</main>
+<footer>© ALFANSTORE — Digital Game Store</footer>
+<script>
+/* GANTI dengan URL backend Render setelah deploy, contoh: https://alfanstore-api.onrender.com */
+const API_BASE = "https://GANTI-DENGAN-URL-BACKEND.onrender.com";
+let selected = null;
+const money = n => new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(n);
+async function loadProducts(){
+  const el=document.getElementById("products");
+  try{
+    const r=await fetch(API_BASE+"/api/products");
+    if(!r.ok) throw new Error("API belum siap");
+    const products=await r.json();
+    if(!products.length){el.innerHTML='<div class="muted">Belum ada produk aktif. Tambahkan produk melalui database terlebih dahulu.</div>';return;}
+    el.innerHTML=products.map(p=>`<article class="product">
+      <div class="gameIcon">🎮</div><h3>${escapeHtml(p.name)}</h3>
+      <p>${escapeHtml(p.game)} · ${escapeHtml(p.description||"Top up game")}</p>
+      <div class="price">${money(p.price)}</div>
+      <button class="buy" data-id="${p.id}">Pilih</button></article>`).join("");
+    el.querySelectorAll("button").forEach((b,i)=>b.addEventListener("click",()=>choose(products[i])));
+  }catch(e){el.innerHTML='<div class="muted">Backend belum terhubung. Selesaikan pengaturan server terlebih dahulu.</div>';}
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function choose(p){selected=p;document.getElementById("selectedProduct").textContent=p.name+" — "+money(p.price);document.getElementById("checkout").hidden=false;document.getElementById("checkout").scrollIntoView({behavior:"smooth"});}
+document.getElementById("payBtn").addEventListener("click",async()=>{
+  const customer_id=document.getElementById("customerId").value.trim();
+  const customer_name=document.getElementById("customerName").value.trim();
+  const btn=document.getElementById("payBtn");
+  if(!selected||customer_id.length<3){alert("Pilih produk dan masukkan User ID yang benar.");return;}
+  btn.disabled=true;btn.textContent="Membuat pembayaran...";
+  try{
+    const r=await fetch(API_BASE+"/api/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({product_id:selected.id,customer_id,customer_name})});
+    const data=await r.json();if(!r.ok)throw new Error(data.error||"Gagal membuat pesanan");
+    location.href=data.redirect_url;
+  }catch(e){alert(e.message);btn.disabled=false;btn.textContent="Lanjut ke Pembayaran";}
+});
+document.getElementById("checkBtn").addEventListener("click",async()=>{
+  const id=document.getElementById("checkId").value.trim(),out=document.getElementById("status");
+  if(!id){out.textContent="Masukkan nomor pesanan.";return;}
+  out.textContent="Memeriksa...";
+  try{const r=await fetch(API_BASE+"/api/orders/"+encodeURIComponent(id));const d=await r.json();if(!r.ok)throw new Error(d.error);out.textContent=`Pesanan: ${d.order_id}\nProduk: ${d.product_name}\nTotal: ${money(d.amount)}\nStatus: ${d.status}\nInfo: ${d.supplier_message||"-"}`;}
+  catch(e){out.textContent=e.message;}
+});
+loadProducts();
+</script>
+</body>
+</html>
